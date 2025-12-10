@@ -1,58 +1,120 @@
 package interview.iconnect.bookstore.service;
 
+import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import interview.iconnect.bookstore.entity.Books;
+import interview.iconnect.bookstore.entity.Orders;
+import interview.iconnect.bookstore.entity.OrderItem;
 import interview.iconnect.bookstore.entity.Users;
+import interview.iconnect.bookstore.model.request.ListItems;
+import interview.iconnect.bookstore.model.request.OrderRequest;
 import interview.iconnect.bookstore.repository.BookRepository;
 import interview.iconnect.bookstore.repository.OrderRepository;
-import jakarta.transaction.Transactional;
+import interview.iconnect.bookstore.repository.UserRepository;
 
 @Service
 public class OrderService {
+    
+    private final OrderRepository orderRepository;
+    private final BookRepository bookRepository;
+    private final UserRepository userRepository;
 
-    @Autowired private BookRepository bookRepository;
-    @Autowired private OrderRepository orderRepository;
+    public OrderService(
+            OrderRepository orderRepository,
+            BookRepository bookRepository,
+            UserRepository userRepository
+    ) {
+        this.orderRepository = orderRepository;
+        this.bookRepository = bookRepository;
+        this.userRepository = userRepository;
+    }
 
-    @Transactional // Wajib atomic: jika satu gagal, semua rollback [cite: 69]
-    public Order createOrder(Users user, List<OrderItemRequest> items) {
-        Order order = new Order();
+    @Transactional
+    public Orders createOrder(String userEmail, OrderRequest request) {
+
+        Users user = userRepository
+                .findByEmail(userEmail)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        Orders order = new Orders();
         order.setUser(user);
-        order.setStatus(OrderStatus.PENDING);
-        order.setOrderItems(new ArrayList<>());
-        
-        BigDecimal grandTotal = BigDecimal.ZERO;
+        order.setStatus("PENDING");
 
-        for (OrderItemRequest itemReq : items) {
-            Book book = bookRepository.findById(itemReq.getBookId())
-                .orElseThrow(() -> new RuntimeException("Buku tidak ditemukan"));
+        List<OrderItem> items = new ArrayList<>();
+        BigDecimal total = BigDecimal.ZERO;
 
-            // Validasi Stok [cite: 8, 44]
-            if (book.getStock() < itemReq.getQuantity()) {
-                throw new RuntimeException("Stok tidak cukup untuk buku: " + book.getTitle());
+        for (ListItems it : request.getItems()) {
+
+            Books book = bookRepository
+                    .findByIdForUpdate(it.getBookId())
+                    .orElseThrow(() ->
+                            new RuntimeException("Book not found: " + it.getBookId())
+                    );
+
+            if (book.getStock() < it.getQuantity()) {
+                throw new RuntimeException(
+                        "Insufficient stock for book: " + book.getTitle()
+                );
             }
 
-            // Kurangi Stok
-            book.setStock(book.getStock() - itemReq.getQuantity());
+            // Reduce stock
+            book.setStock(book.getStock() - it.getQuantity());
             bookRepository.save(book);
 
-            // Buat Item
-            OrderItem orderItem = new OrderItem();
-            orderItem.setOrder(order);
-            orderItem.setBook(book);
-            orderItem.setQuantity(itemReq.getQuantity());
-            orderItem.setPrice(book.getPrice());
+            // Create order item
+            OrderItem oi = new OrderItem();
+            oi.setBook(book);
+            oi.setQuantity(it.getQuantity());
+            oi.setPrice(book.getPrice());
 
-            order.getOrderItems().add(orderItem);
-            
-            // Hitung Total Otomatis [cite: 45]
-            BigDecimal itemTotal = book.getPrice().multiply(new BigDecimal(itemReq.getQuantity()));
-            grandTotal = grandTotal.add(itemTotal);
+            items.add(oi);
+
+            total = total.add(
+                    book.getPrice().multiply(BigDecimal.valueOf(it.getQuantity()))
+            );
         }
 
-        order.setTotalPrice(grandTotal);
+        order.setTotalPrice(total);
+        order.setItems(items);
+
+        return orderRepository.save(order);
+    }
+
+    public List<Orders> getOrdersForUser(String userEmail) {
+        Users user = userRepository
+                .findByEmail(userEmail)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        
+        return orderRepository.findByUserId(user.getId());
+    }
+
+    public Orders getOrderById(Long orderId) {
+        return orderRepository
+                .findById(orderId)
+                .orElseThrow(() -> new RuntimeException("Order not found"));
+    }
+
+    @Transactional
+    public Orders payOrder(Long orderId, String userEmail) {
+
+        Orders order = orderRepository
+                .findById(orderId)
+                .orElseThrow(() -> new RuntimeException("Order not found"));
+
+        if (!order.getUser().getEmail().equals(userEmail)) {
+            throw new RuntimeException("Not authorized to pay this order");
+        }
+
+        if (!"PENDING".equals(order.getStatus())) {
+            throw new RuntimeException("Order not payable in status: " + order.getStatus());
+        }
+
+        order.setStatus("PAID");
         return orderRepository.save(order);
     }
 }

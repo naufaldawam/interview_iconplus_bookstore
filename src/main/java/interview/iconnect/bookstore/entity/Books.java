@@ -1,9 +1,7 @@
 package interview.iconnect.bookstore.entity;
 
 import java.math.BigDecimal;
-import java.util.Locale.Category;
 
-import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -17,22 +15,18 @@ import lombok.Data;
 @Entity
 @Table(name = "books")
 @Data
-public class Book {
+public class Books {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer id;
-
+    private Long id;
     private String title;
     private String author;
     private BigDecimal price;
     private Integer stock;
     private Integer year;
-
     @ManyToOne
     @JoinColumn(name = "category_id")
     private Category category;
-
-    @Lob // Untuk menyimpan Base64 [cite: 17]
-    @Column(columnDefinition = "TEXT")
+    @Lob
     private String imageBase64;
 }

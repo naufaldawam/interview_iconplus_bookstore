@@ -2,8 +2,6 @@ package interview.iconnect.bookstore.entity;
 
 import java.math.BigDecimal;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -14,22 +12,17 @@ import jakarta.persistence.Table;
 import lombok.Data;
 
 @Entity
-@Table(name = "order_items")
+@Table(name = "order_item")
 @Data
-public class OrderItems {
+public class OrderItem {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer id;
-
+    private Long id;
     @ManyToOne
     @JoinColumn(name = "order_id")
-    @JsonIgnore // Mencegah infinite recursion JSON
     private Orders order;
-
     @ManyToOne
-    @JoinColumn(name = "book_id")
-    private Book book;
-
+    private Books book;
     private Integer quantity;
-    private BigDecimal price; // Harga snapshot saat beli
+    private BigDecimal price;
 }

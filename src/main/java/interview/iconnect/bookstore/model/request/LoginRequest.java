@@ -1,4 +1,4 @@
-package interview.iconnect.bookstore.model;
+package interview.iconnect.bookstore.model.request;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;

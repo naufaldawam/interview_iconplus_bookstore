@@ -1,14 +1,14 @@
-package interview.iconnect.bookstore.model;
+package interview.iconnect.bookstore.model.request;
 
-import java.util.List;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import java.util.List;
 
 @Data
-@AllArgsConstructor
 @NoArgsConstructor
+@AllArgsConstructor
 public class OrderRequest {
-    private List<OrderItemRequest> items;
+    private List<ListItems> items;
 }
