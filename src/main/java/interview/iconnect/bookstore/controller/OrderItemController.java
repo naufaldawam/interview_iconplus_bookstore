@@ -10,11 +10,13 @@ import interview.iconnect.bookstore.model.response.ResponseMap;
 import interview.iconnect.bookstore.service.OrderItemService;
 import interview.iconnect.bookstore.util.forLogging.GetTokenForLogging;
 import interview.iconnect.bookstore.util.forLogging.LogInfoFormat;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/order-items")
+@Slf4j
 public class OrderItemController {
 
     @Autowired
@@ -32,10 +34,11 @@ public class OrderItemController {
         String token = tokenUtil.getToken();
 
         if (response.getResponseCode().equals("00")) {
-            String log = logInfoFormat.setLogInfo("Access list order items",
+            String logmessageString = logInfoFormat.setLogInfo("Access list order items",
                     "", objectMapper.writeValueAsString(response),
                     "/api/order-items/list", token, "");
-            System.out.println(log);
+            System.out.println(logmessageString);
+            log.info(logmessageString);
             return new ResponseEntity<>(response, HttpStatus.OK);
         }
         return new ResponseEntity<>(response, HttpStatus.INTERNAL_SERVER_ERROR);
@@ -50,11 +53,12 @@ public class OrderItemController {
         String token = tokenUtil.getToken();
 
         if (response.getResponseCode().equals("00")) {
-            String log = logInfoFormat.setLogInfo("Access fetch order item",
+            String logmessageString = logInfoFormat.setLogInfo("Access fetch order item",
                     objectMapper.writeValueAsString(req),
                     objectMapper.writeValueAsString(response),
                     "/api/order-items/fetch", token, "");
-            System.out.println(log);
+            System.out.println(logmessageString);
+            log.info(logmessageString);
             return new ResponseEntity<>(response, HttpStatus.OK);
         }
         return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);

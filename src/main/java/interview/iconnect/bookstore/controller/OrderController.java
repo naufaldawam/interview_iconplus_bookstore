@@ -15,9 +15,11 @@ import interview.iconnect.bookstore.model.response.ResponseMap;
 import interview.iconnect.bookstore.service.OrderService;
 import interview.iconnect.bookstore.util.forLogging.GetTokenForLogging;
 import interview.iconnect.bookstore.util.forLogging.LogInfoFormat;
+import lombok.extern.slf4j.Slf4j;
 
 @RestController
 @RequestMapping("/api/orders")
+@Slf4j
 public class OrderController {
 
     @Autowired
@@ -42,11 +44,12 @@ public class OrderController {
         String token = tokenUtil.getToken();
 
         if (response.getResponseCode().equals("00")) {
-            String log = logInfoFormat.setLogInfo("Access create order",
+            String logmessageString = logInfoFormat.setLogInfo("Access create order",
                     objectMapper.writeValueAsString(request),
                     objectMapper.writeValueAsString(response),
                     "/api/orders/create", token, "");
-            System.out.println(log);
+            System.out.println(logmessageString);
+            log.info(logmessageString);
 
             return new ResponseEntity<>(response, HttpStatus.OK);
         } else {
@@ -65,11 +68,12 @@ public class OrderController {
         String token = tokenUtil.getToken();
 
         if (response.getResponseCode().equals("00")) {
-            String log = logInfoFormat.setLogInfo("Access list my orders",
+            String logmessageString = logInfoFormat.setLogInfo("Access list my orders",
                     "User: " + userEmail,
                     objectMapper.writeValueAsString(response),
                     "/api/orders/list", token, "");
-            System.out.println(log);
+            System.out.println(logmessageString);
+            log.info(logmessageString);
 
             return new ResponseEntity<>(response, HttpStatus.OK);
         } else {
@@ -88,11 +92,12 @@ public class OrderController {
         String token = tokenUtil.getToken();
 
         if (response.getResponseCode().equals("00")) {
-            String log = logInfoFormat.setLogInfo("Access fetch order detail",
+            String logmessageString = logInfoFormat.setLogInfo("Access fetch order detail",
                     objectMapper.writeValueAsString(request),
                     objectMapper.writeValueAsString(response),
                     "/api/orders/fetch", token, "");
-            System.out.println(log);
+            System.out.println(logmessageString);
+            log.info(logmessageString);
 
             return new ResponseEntity<>(response, HttpStatus.OK);
         } else {
@@ -114,11 +119,12 @@ public class OrderController {
         String token = tokenUtil.getToken();
 
         if (response.getResponseCode().equals("00")) {
-            String log = logInfoFormat.setLogInfo("Access pay order",
+            String logmessageString = logInfoFormat.setLogInfo("Access pay order",
                     "OrderID: " + orderId,
                     objectMapper.writeValueAsString(response),
                     "/api/orders/pay/" + orderId, token, "");
-            System.out.println(log);
+            System.out.println(logmessageString);
+            log.info(logmessageString);
 
             return new ResponseEntity<>(response, HttpStatus.OK);
         } else {

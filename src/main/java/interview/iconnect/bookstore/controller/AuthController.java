@@ -12,9 +12,11 @@ import interview.iconnect.bookstore.model.request.RegisterRequest;
 import interview.iconnect.bookstore.model.response.ResponseMap;
 import interview.iconnect.bookstore.service.AuthService;
 import interview.iconnect.bookstore.util.forLogging.LogInfoFormat;
+import lombok.extern.slf4j.Slf4j;
 
 @RestController
 @RequestMapping("/api/auth")
+@Slf4j
 public class AuthController {
 
     @Autowired
@@ -29,11 +31,12 @@ public class AuthController {
         ObjectMapper objectMapper = new ObjectMapper();
 
         if (response.getResponseCode().equals("00")) {
-            String log = logInfoFormat.setLogInfo("Access register users",
+            String logmessageString = logInfoFormat.setLogInfo("Access register users",
                     objectMapper.writeValueAsString(request),
                     objectMapper.writeValueAsString(response), "/api/auth/register", "", "");
 
-            System.out.println(log);
+            System.out.println(logmessageString);
+            log.info(logmessageString);
             return new ResponseEntity<>(response, HttpStatus.OK);
         } else {
             return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
@@ -47,11 +50,12 @@ public class AuthController {
         ObjectMapper objectMapper = new ObjectMapper();
 
         if (response.getResponseCode().equals("00")) {
-            String log = logInfoFormat.setLogInfo("Access user login",
+            String logmessageString = logInfoFormat.setLogInfo("Access user login",
                     objectMapper.writeValueAsString(request),
                     objectMapper.writeValueAsString(response), "/api/auth/login", "", "");
 
-            System.out.println(log);
+            System.out.println(logmessageString);
+            log.info(logmessageString);
             return new ResponseEntity<>(response, HttpStatus.OK);
         } else {
             return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);

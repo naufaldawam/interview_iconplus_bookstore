@@ -12,12 +12,14 @@ import interview.iconnect.bookstore.model.response.ResponseMap;
 import interview.iconnect.bookstore.service.UserService;
 import interview.iconnect.bookstore.util.forLogging.GetTokenForLogging;
 import interview.iconnect.bookstore.util.forLogging.LogInfoFormat;
+import lombok.extern.slf4j.Slf4j;
 
 import java.security.Principal;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/users")
+@Slf4j
 public class UserController {
 
     @Autowired
@@ -41,12 +43,13 @@ public class UserController {
         String requestLog = "{\"email\": \"" + myEmail + "\"}";
 
         if (response.getResponseCode().equals("00")) {
-            String log = logInfoFormat.setLogInfo("Access get profile",
+            String logmessageString = logInfoFormat.setLogInfo("Access get profile",
                     requestLog,
                     objectMapper.writeValueAsString(response),
                     "/api/users/me", token, "");
 
-            System.out.println(log);
+            System.out.println(logmessageString);
+            log.info(logmessageString);
             return new ResponseEntity<>(response, HttpStatus.OK);
         } else {
             return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
@@ -62,11 +65,12 @@ public class UserController {
         String token = tokenUtil.getToken();
 
         if (response.getResponseCode().equals("00")) {
-            String log = logInfoFormat.setLogInfo("Access fetch user",
+            String logmessageString = logInfoFormat.setLogInfo("Access fetch user",
                     targetEmail,
                     objectMapper.writeValueAsString(response),
                     "/api/users/fetch", token, "");
-            System.out.println(log);
+            System.out.println(logmessageString);
+            log.info(logmessageString);
 
             return new ResponseEntity<>(response, HttpStatus.OK);
         } else {
@@ -82,11 +86,12 @@ public class UserController {
         String token = tokenUtil.getToken();
 
         if (response.getResponseCode().equals("00")) {
-            String log = logInfoFormat.setLogInfo("Access list users",
+            String logmessageString = logInfoFormat.setLogInfo("Access list users",
                     "",
                     objectMapper.writeValueAsString(response),
                     "/api/users/list", token, "");
-            System.out.println(log);
+            System.out.println(logmessageString);
+            log.info(logmessageString);
 
             return new ResponseEntity<>(response, HttpStatus.OK);
         } else {
@@ -102,11 +107,12 @@ public class UserController {
         String token = tokenUtil.getToken();
 
         if (response.getResponseCode().equals("00")) {
-            String log = logInfoFormat.setLogInfo("Access update user",
+            String logmessageString = logInfoFormat.setLogInfo("Access update user",
                     objectMapper.writeValueAsString(request),
                     objectMapper.writeValueAsString(response),
                     "/api/users/update/" + id, token, "");
-            System.out.println(log);
+            System.out.println(logmessageString);
+            log.info(logmessageString);
 
             return new ResponseEntity<>(response, HttpStatus.OK);
         } else {
@@ -122,11 +128,12 @@ public class UserController {
         String token = tokenUtil.getToken();
 
         if (response.getResponseCode().equals("00")) {
-            String log = logInfoFormat.setLogInfo("Access delete user",
+            String logmessageString = logInfoFormat.setLogInfo("Access delete user",
                     "ID to delete: " + id, 
                     objectMapper.writeValueAsString(response),
                     "/api/users/delete/" + id, token, "");
-            System.out.println(log);
+            System.out.println(logmessageString);
+            log.info(logmessageString);
 
             return new ResponseEntity<>(response, HttpStatus.OK);
         } else {
