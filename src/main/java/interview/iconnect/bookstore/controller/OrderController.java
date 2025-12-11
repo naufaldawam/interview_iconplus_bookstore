@@ -1,91 +1,129 @@
 package interview.iconnect.bookstore.controller;
 
 import java.security.Principal;
-import java.util.List;
+import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import interview.iconnect.bookstore.entity.Orders;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import interview.iconnect.bookstore.model.request.OrderRequest;
+import interview.iconnect.bookstore.model.response.ResponseMap;
 import interview.iconnect.bookstore.service.OrderService;
+import interview.iconnect.bookstore.util.forLogging.GetTokenForLogging;
+import interview.iconnect.bookstore.util.forLogging.LogInfoFormat;
 
 @RestController
 @RequestMapping("/api/orders")
 public class OrderController {
 
-    private final OrderService orderService;
+    @Autowired
+    private OrderService orderService;
 
-    public OrderController(OrderService orderService) {
-        this.orderService = orderService;
-    }
+    @Autowired
+    private LogInfoFormat logInfoFormat;
 
-    // =============================
-    // CREATE ORDER (user)
-    // =============================
-    @PostMapping
-    public ResponseEntity<Orders> createOrder(
+    @Autowired
+    private GetTokenForLogging tokenUtil;
+
+    @PostMapping("/create")
+    public ResponseEntity<ResponseMap> createOrder(
             @RequestBody OrderRequest request,
             Principal principal
-    ) {
+    ) throws Exception {
+        
+        ObjectMapper objectMapper = new ObjectMapper();
         String userEmail = principal.getName();
-        return ResponseEntity.ok(orderService.createOrder(userEmail, request));
+        
+        ResponseMap response = orderService.createOrder(userEmail, request);
+        String token = tokenUtil.getToken();
+
+        if (response.getResponseCode().equals("00")) {
+            String log = logInfoFormat.setLogInfo("Access create order",
+                    objectMapper.writeValueAsString(request),
+                    objectMapper.writeValueAsString(response),
+                    "/api/orders/create", token, "");
+            System.out.println(log);
+
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        } else {
+            return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+        }
     }
 
 
-    // =============================
-    // GET ALL ORDERS OF USER
-    // =============================
-    @GetMapping
-    public ResponseEntity<List<Orders>> getOrdersForUser(Principal principal) {
+    @PostMapping("/list")
+    public ResponseEntity<ResponseMap> getOrdersForUser(Principal principal) throws Exception {
+        
+        ObjectMapper objectMapper = new ObjectMapper();
         String userEmail = principal.getName();
-        return ResponseEntity.ok(orderService.getOrdersForUser(userEmail));
+        
+        ResponseMap response = orderService.getOrdersForUser(userEmail);
+        String token = tokenUtil.getToken();
+
+        if (response.getResponseCode().equals("00")) {
+            String log = logInfoFormat.setLogInfo("Access list my orders",
+                    "User: " + userEmail,
+                    objectMapper.writeValueAsString(response),
+                    "/api/orders/list", token, "");
+            System.out.println(log);
+
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        } else {
+            return new ResponseEntity<>(response, HttpStatus.INTERNAL_SERVER_ERROR);
+        }
     }
 
 
-    // =============================
-    // GET ORDER BY ID
-    // =============================
-    @GetMapping("/{orderId}")
-    public ResponseEntity<Orders> getOrderById(@PathVariable Long orderId) {
-        return ResponseEntity.ok(orderService.getOrderById(orderId));
+    @PostMapping("/fetch")
+    public ResponseEntity<ResponseMap> getOrderById(@RequestBody Map<String, Long> request) throws Exception {
+        
+        ObjectMapper objectMapper = new ObjectMapper();
+        Long orderId = request.get("orderId");
+        
+        ResponseMap response = orderService.getOrderById(orderId);
+        String token = tokenUtil.getToken();
+
+        if (response.getResponseCode().equals("00")) {
+            String log = logInfoFormat.setLogInfo("Access fetch order detail",
+                    objectMapper.writeValueAsString(request),
+                    objectMapper.writeValueAsString(response),
+                    "/api/orders/fetch", token, "");
+            System.out.println(log);
+
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        } else {
+            return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
+        }
     }
 
 
-    // =============================
-    // PAY ORDER
-    // =============================
-    @PostMapping("/{orderId}/pay")
-    public ResponseEntity<Orders> payOrder(
+    @PostMapping("/pay/{orderId}")
+    public ResponseEntity<ResponseMap> payOrder(
             @PathVariable Long orderId,
             Principal principal
-    ) {
+    ) throws Exception {
+        
+        ObjectMapper objectMapper = new ObjectMapper();
         String userEmail = principal.getName();
-        return ResponseEntity.ok(orderService.payOrder(orderId, userEmail));
+        
+        ResponseMap response = orderService.payOrder(orderId, userEmail);
+        String token = tokenUtil.getToken();
+
+        if (response.getResponseCode().equals("00")) {
+            String log = logInfoFormat.setLogInfo("Access pay order",
+                    "OrderID: " + orderId,
+                    objectMapper.writeValueAsString(response),
+                    "/api/orders/pay/" + orderId, token, "");
+            System.out.println(log);
+
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        } else {
+            return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+        }
     }
 }
 
-
-// 1️⃣ Create Order
-
-// POST /api/orders
-
-// Body:
-
-// {
-//   "items": [
-//     { "bookId": 1, "quantity": 2 },
-//     { "bookId": 3, "quantity": 1 }
-//   ]
-// }
-
-
-// token harus ada supaya Principal principal dapat email.
-
-// 2️⃣ Get User Orders
-
-// GET /api/orders
-
-// 3️⃣ Pay Order
-
-// POST /api/orders/5/pay

@@ -65,13 +65,13 @@
       <version>${springdoc.version}</version>
     </dependency>
 
-    <!-- Redis (modern) -->
+    <!-- Redis -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-data-redis</artifactId>
     </dependency>
 
-    <!-- Kalau kamu mau tetap pakai Jedis (opsional) -->
+    <!-- alternatif redis jika ketika pakai redis gagal -->
     <dependency>
       <groupId>redis.clients</groupId>
       <artifactId>jedis</artifactId>

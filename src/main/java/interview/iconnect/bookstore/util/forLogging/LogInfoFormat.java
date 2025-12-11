@@ -1,5 +1,8 @@
-package interview.iconnect.bookstore.util;
+package interview.iconnect.bookstore.util.forLogging;
 
+import org.springframework.stereotype.Component;
+
+@Component
 public class LogInfoFormat {
     public String setLogInfo(String nameService, String stringReq, String stringRes, String stringUrl, String stringHeader, String stringQueryParam ){
       

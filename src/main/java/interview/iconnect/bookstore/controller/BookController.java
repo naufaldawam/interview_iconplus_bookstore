@@ -1,86 +1,139 @@
 package interview.iconnect.bookstore.controller;
 
-import java.math.BigDecimal;
-import java.util.List;
-
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import interview.iconnect.bookstore.entity.Books;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import interview.iconnect.bookstore.model.request.BookRequest;
+import interview.iconnect.bookstore.model.response.ResponseMap;
 import interview.iconnect.bookstore.service.BookService;
-import interview.iconnect.bookstore.util.LogInfoFormat;
+import interview.iconnect.bookstore.util.forLogging.GetTokenForLogging;
+import interview.iconnect.bookstore.util.forLogging.LogInfoFormat;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/books")
 public class BookController {
 
+    @Autowired
     private BookService bookService;
+
+    @Autowired
     private LogInfoFormat logInfoFormat;
 
+    @Autowired
+    private GetTokenForLogging tokenUtil; 
 
-    @GetMapping
-    public ResponseEntity<List<Books>> getAllBooks() {
-        return ResponseEntity.ok(bookService.getAllBooks());
+    @PostMapping("/create")
+    public ResponseEntity<ResponseMap> createBook(@RequestBody BookRequest request) throws Exception {
+        ObjectMapper objectMapper = new ObjectMapper();
+        
+        ResponseMap response = bookService.createBook(request);
+
+        String token = tokenUtil.getToken();
+
+        if (response.getResponseCode().equals("00")) {
+            String log = logInfoFormat.setLogInfo("Access create book",
+                    objectMapper.writeValueAsString(request), 
+                    objectMapper.writeValueAsString(response),
+                    "/api/books/create", token, "");
+            System.out.println(log);
+
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        } else {
+            return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    @PostMapping("/list")
+    public ResponseEntity<ResponseMap> getAllBooks() throws Exception {
+        ObjectMapper objectMapper = new ObjectMapper();
+        
+        ResponseMap response = bookService.getAllBooks();
+
+        String token = tokenUtil.getToken();
+
+        if (response.getResponseCode().equals("00")) {
+            String log = logInfoFormat.setLogInfo("Access list books",
+                    "", 
+                    objectMapper.writeValueAsString(response),
+                    "/api/books/list", token, "");
+            System.out.println(log);
+
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        } else {
+            return new ResponseEntity<>(response, HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @PostMapping("/fetch")
+    public ResponseEntity<ResponseMap> getBookById(@RequestBody Map<String, Long> request) throws Exception {
+        ObjectMapper objectMapper = new ObjectMapper();
+        
+        Long id = request.get("id");
+        ResponseMap response = bookService.getBookById(id);
+
+        String token = tokenUtil.getToken();
+
+        if (response.getResponseCode().equals("00")) {
+            String log = logInfoFormat.setLogInfo("Access fetch book",
+                    objectMapper.writeValueAsString(request),
+                    objectMapper.writeValueAsString(response),
+                    "/api/books/fetch", token, "");
+            System.out.println(log);
+
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        } else {
+            return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
+        }
     }
 
     // ============================
-    // GET BOOK BY ID
+    // UPDATE BOOK (POST)
     // ============================
-    @GetMapping("/{id}")
-    public ResponseEntity<Books> getBookById(@PathVariable Long id) {
-        return ResponseEntity.ok(bookService.getBookById(id));
+    @PostMapping("/update/{id}")
+    public ResponseEntity<ResponseMap> updateBook(@PathVariable Long id, @RequestBody BookRequest request) throws Exception {
+        ObjectMapper objectMapper = new ObjectMapper();
+        
+        ResponseMap response = bookService.updateBook(id, request);
+
+        String token = tokenUtil.getToken();
+
+        if (response.getResponseCode().equals("00")) {
+            String log = logInfoFormat.setLogInfo("Access update book",
+                    objectMapper.writeValueAsString(request),
+                    objectMapper.writeValueAsString(response),
+                    "/api/books/update/" + id, token, "");
+            System.out.println(log);
+
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        } else {
+            return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+        }
     }
 
-    // ============================
-    // CREATE BOOK
-    // ============================
-    @PostMapping
-    public ResponseEntity<Books> createBook(@RequestBody BookRequest req) {
-        Books book = new Books();
-        book.setTitle(req.getTitle());
-        book.setAuthor(req.getAuthor());
-        book.setPrice(BigDecimal.valueOf(req.getPrice()));
-        book.setStock(req.getStock());
+    @PostMapping("/delete/{id}")
+    public ResponseEntity<ResponseMap> deleteBook(@PathVariable Long id) throws Exception {
+        ObjectMapper objectMapper = new ObjectMapper();
+        
+        ResponseMap response = bookService.deleteBook(id);
 
-        return ResponseEntity.ok(bookService.createBook(book));
-    }
+        String token = tokenUtil.getToken();
 
-    // ============================
-    // UPDATE BOOK
-    // ============================
-    @PutMapping("/{id}")
-    public ResponseEntity<Books> updateBook(@PathVariable Long id, @RequestBody BookRequest req) {
+        if (response.getResponseCode().equals("00")) {
+            String log = logInfoFormat.setLogInfo("Access delete book",
+                    "ID to delete: " + id,
+                    objectMapper.writeValueAsString(response),
+                    "/api/books/delete/" + id, token, "");
+            System.out.println(log);
 
-        Books book = new Books();
-        book.setTitle(req.getTitle());
-        book.setAuthor(req.getAuthor());
-        book.setPrice(BigDecimal.valueOf(req.getPrice()));
-        book.setStock(req.getStock());
-
-        return ResponseEntity.ok(bookService.updateBook(id, book));
-    }
-
-    // ============================
-    // DELETE BOOK
-    // ============================
-    @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteBook(@PathVariable Long id) {
-        bookService.deleteBook(id);
-        return ResponseEntity.ok("Book deleted successfully");
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        } else {
+            return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+        }
     }
 }
-
-// Create Book
-
-// POST /api/books
-
-// Body:
-
-// {
-//   "title": "Atomic Habits",
-//   "author": "James Clear",
-//   "price": 125000,
-//   "stock": 10
-// }
-

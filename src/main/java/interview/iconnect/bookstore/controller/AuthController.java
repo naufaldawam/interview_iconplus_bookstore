@@ -1,129 +1,61 @@
 package interview.iconnect.bookstore.controller;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import interview.iconnect.bookstore.model.request.LoginRequest;
 import interview.iconnect.bookstore.model.request.RegisterRequest;
-import interview.iconnect.bookstore.model.response.JwtResponse;
+import interview.iconnect.bookstore.model.response.ResponseMap;
 import interview.iconnect.bookstore.service.AuthService;
+import interview.iconnect.bookstore.util.forLogging.LogInfoFormat;
 
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
 
-    // private final AuthService authService;
+    @Autowired
+    private AuthService authService;
 
-    // public AuthController(AuthService authService) {
-    //     this.authService = authService;
-    // }
+    @Autowired
+    private LogInfoFormat logInfoFormat;
 
-    // // REGISTER
-    // @PostMapping("/register")
-    // public ResponseEntity<?> register(@RequestBody RegisterRequest request) {
-    //     authService.register(request.getEmail(), request.getPassword(), request.getRole());
-    //     return ResponseEntity.ok("Registration success");
-    // }
-
-    // // LOGIN (return JWT)
-    // @PostMapping("/login")
-    // public ResponseEntity<?> login(@RequestBody LoginRequest request) {
-    //     String token = authService.login(request.getEmail(), request.getPassword());
-    //     return ResponseEntity.ok(new JwtResponse(token));
-    // }
-
-    private final AuthService authService;
-
-     public AuthController(AuthService authService) {
-        this.authService = authService;
-    }
-
-    // =============================
-    // REGISTER
-    // =============================
     @PostMapping("/register")
-    public ResponseEntity<JwtResponse> register(@RequestBody RegisterRequest request) {
-        String token = authService.register(request.getEmail(), request.getPassword(), request.getRole());
-        return ResponseEntity.ok(new JwtResponse(token));
+    public ResponseEntity<ResponseMap> register(@RequestBody RegisterRequest request) throws Exception {
+        ResponseMap response = authService.register(request);
+        ObjectMapper objectMapper = new ObjectMapper();
+
+        if (response.getResponseCode().equals("00")) {
+            String log = logInfoFormat.setLogInfo("Access register users",
+                    objectMapper.writeValueAsString(request),
+                    objectMapper.writeValueAsString(response), "/api/auth/register", "", "");
+
+            System.out.println(log);
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        } else {
+            return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+
+        }
     }
 
-    // =============================
-    // LOGIN
-    // =============================
     @PostMapping("/login")
-    public ResponseEntity<JwtResponse> login(@RequestBody LoginRequest request) {
-        String token = authService.login(request.getEmail(), request.getPassword());
-        return ResponseEntity.ok(new JwtResponse(token));
+    public ResponseEntity<ResponseMap> register(@RequestBody LoginRequest request) throws Exception {
+        ResponseMap response = authService.login(request);
+        ObjectMapper objectMapper = new ObjectMapper();
+
+        if (response.getResponseCode().equals("00")) {
+            String log = logInfoFormat.setLogInfo("Access user login",
+                    objectMapper.writeValueAsString(request),
+                    objectMapper.writeValueAsString(response), "/api/auth/login", "", "");
+
+            System.out.println(log);
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        } else {
+            return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+
+        }
     }
 }
-
-
-
-// ✔ Endpoint yang tersedia:
-// POST → /api/auth/register
-
-// Body:
-
-// {
-//   "email": "test@gmail.com",
-//   "password": "123456",
-//   "role": "USER"
-// }
-
-// POST → /api/auth/login
-
-// Body:
-
-// {
-//   "email": "test@gmail.com",
-//   "password": "123456"
-// }
-
-
-// Response:
-
-// {
-//   "token": "xxxxx.yyyyy.zzzzz"
-// }
-
-
-
-// fix
-
-// 📤 Request & Response Example
-// 1️⃣ Register
-
-// POST /api/auth/register
-
-// Body:
-
-// {
-//   "name": "naufal",
-//   "email": "naufal@gmail.com",
-//   "password": "123456"
-// }
-
-
-// Response:
-
-// {
-//   "token": "your.jwt.token"
-// }
-
-// 2️⃣ Login
-
-// POST /api/auth/login
-
-// Body:
-
-// {
-//   "email": "naufal@gmail.com",
-//   "password": "123456"
-// }
-
-
-// Response:
-
-// {
-//   "token": "your.jwt.token"
-// }

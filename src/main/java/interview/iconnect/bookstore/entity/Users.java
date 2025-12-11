@@ -1,7 +1,5 @@
 package interview.iconnect.bookstore.entity;
 
-import java.time.Instant;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -18,11 +16,9 @@ public class Users {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String name;
-    // @Column(unique = true)
     private String email;
     private String password;
     @Column(nullable = false)
     private String role; 
-    // private Instant createdAt = Instant.now();
     private String createdAt;
 }

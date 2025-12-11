@@ -1,100 +1,136 @@
 package interview.iconnect.bookstore.controller;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import interview.iconnect.bookstore.entity.Users;
-import interview.iconnect.bookstore.model.request.UpdateUserRequest;
-import interview.iconnect.bookstore.service.UserService;
-import interview.iconnect.bookstore.util.JwtUtils;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
-import java.util.List;
+import interview.iconnect.bookstore.model.request.UpdateUserRequest;
+import interview.iconnect.bookstore.model.response.ResponseMap;
+import interview.iconnect.bookstore.service.UserService;
+import interview.iconnect.bookstore.util.forLogging.GetTokenForLogging;
+import interview.iconnect.bookstore.util.forLogging.LogInfoFormat;
+
+import java.security.Principal;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/users")
 public class UserController {
 
-    private final UserService userService;
-    private final JwtUtils jwtUtils;
+    @Autowired
+    private UserService userService;
 
-    public UserController(UserService userService, JwtUtils jwtUtils) {
-        this.userService = userService;
-        this.jwtUtils = jwtUtils;
+    @Autowired
+    private LogInfoFormat logInfoFormat;
+
+    @Autowired
+    private GetTokenForLogging tokenUtil;
+
+    // CEK PROFILE SENDIRI
+    @PostMapping("/me")
+    public ResponseEntity<ResponseMap> getProfile(Principal principal) throws Exception {
+        String myEmail = principal.getName();
+        ObjectMapper objectMapper = new ObjectMapper();
+        ResponseMap response = userService.getUserByEmail(myEmail);
+
+        String token = tokenUtil.getToken();
+
+        String requestLog = "{\"email\": \"" + myEmail + "\"}";
+
+        if (response.getResponseCode().equals("00")) {
+            String log = logInfoFormat.setLogInfo("Access get profile",
+                    requestLog,
+                    objectMapper.writeValueAsString(response),
+                    "/api/users/me", token, "");
+
+            System.out.println(log);
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        } else {
+            return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+        }
     }
 
-    // =======================
-    // GET PROFILE (BY TOKEN)
-    // =======================
-    @GetMapping("/me")
-    public ResponseEntity<?> getProfile(@RequestHeader("Authorization") String authHeader) {
-        String token = authHeader.replace("Bearer ", "");
-        String email = jwtUtils.getEmailFromToken(token);
-        Users user = userService.getUserByEmail(email);
-        return ResponseEntity.ok(user);
+    @PostMapping("/fetch")
+    public ResponseEntity<ResponseMap> getUserByEmail(@RequestBody Map<String, String> request) throws Exception {
+        ObjectMapper objectMapper = new ObjectMapper();
+        String targetEmail = request.get("email");
+        ResponseMap response = userService.getUserByEmail(targetEmail);
+
+        String token = tokenUtil.getToken();
+
+        if (response.getResponseCode().equals("00")) {
+            String log = logInfoFormat.setLogInfo("Access fetch user",
+                    targetEmail,
+                    objectMapper.writeValueAsString(response),
+                    "/api/users/fetch", token, "");
+            System.out.println(log);
+
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        } else {
+            return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
+        }
     }
 
-    // =======================
-    // GET ALL USERS (ADMIN)
-    // =======================
-    @GetMapping
-    public ResponseEntity<List<Users>> getAllUsers() {
-        return ResponseEntity.ok(userService.getAllUsers());
+    @PostMapping("/list")
+    public ResponseEntity<ResponseMap> getAllUsers() throws Exception {
+        ObjectMapper objectMapper = new ObjectMapper();
+        ResponseMap response = userService.getAllUsers();
+
+        String token = tokenUtil.getToken();
+
+        if (response.getResponseCode().equals("00")) {
+            String log = logInfoFormat.setLogInfo("Access list users",
+                    "",
+                    objectMapper.writeValueAsString(response),
+                    "/api/users/list", token, "");
+            System.out.println(log);
+
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        } else {
+            return new ResponseEntity<>(response, HttpStatus.INTERNAL_SERVER_ERROR);
+        }
     }
 
-    // =======================
-    // GET USER BY ID
-    // =======================
-    @GetMapping("/{id}")
-    public ResponseEntity<Users> getUserById(@PathVariable Long id) {
-        return ResponseEntity.ok(userService.getUserById(id));
+    @PostMapping("/update/{id}")
+    public ResponseEntity<ResponseMap> updateUser(@PathVariable Long id, @RequestBody UpdateUserRequest request)throws Exception {
+        ObjectMapper objectMapper = new ObjectMapper();
+        ResponseMap response = userService.updateUser(id, request);
+
+        String token = tokenUtil.getToken();
+
+        if (response.getResponseCode().equals("00")) {
+            String log = logInfoFormat.setLogInfo("Access update user",
+                    objectMapper.writeValueAsString(request),
+                    objectMapper.writeValueAsString(response),
+                    "/api/users/update/" + id, token, "");
+            System.out.println(log);
+
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        } else {
+            return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+        }
     }
 
-    // =======================
-    // UPDATE USER
-    // =======================
-    @PutMapping("/{id}")
-    public ResponseEntity<Users> updateUser(@PathVariable Long id, @RequestBody UpdateUserRequest req) {
+    @PostMapping("/delete/{id}")
+    public ResponseEntity<ResponseMap> deleteUser(@PathVariable Long id) throws Exception {
+        ObjectMapper objectMapper = new ObjectMapper();
+        ResponseMap response = userService.deleteUser(id);
 
-        Users update = new Users();
-        update.setName(req.getName());
-        update.setEmail(req.getEmail());
-        update.setRole(req.getRole());
+        String token = tokenUtil.getToken();
 
-        return ResponseEntity.ok(userService.updateUser(id, update));
+        if (response.getResponseCode().equals("00")) {
+            String log = logInfoFormat.setLogInfo("Access delete user",
+                    "ID to delete: " + id, 
+                    objectMapper.writeValueAsString(response),
+                    "/api/users/delete/" + id, token, "");
+            System.out.println(log);
+
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        } else {
+            return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+        }
     }
-
-    // =======================
-    // DELETE USER
-    // =======================
-    @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteUser(@PathVariable Long id) {
-        userService.deleteUser(id);
-        return ResponseEntity.ok("User deleted");
-    }
-
 }
-
-// ✔ GET /api/users/me
-
-// Ambil profil user berdasarkan JWT token.
-
-// Header:
-
-// Authorization: Bearer <token>
-
-// ✔ GET /api/users
-
-// Ambil semua user → biasanya untuk admin.
-
-// ✔ GET /api/users/{id}
-// ✔ PUT /api/users/{id}
-
-// Body:
-
-// {
-//   "fullname": "John Doe",
-//   "email": "john@mail.com",
-//   "role": "ADMIN"
-// }
-
-// ✔ DELETE /api/users/{id}

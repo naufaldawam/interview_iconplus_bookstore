@@ -1,76 +1,76 @@
 package interview.iconnect.bookstore.util;
 
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
-import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
-import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
-import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
-import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+
 @Configuration
 @EnableWebSecurity
-@EnableMethodSecurity
-@RequiredArgsConstructor
 public class SecurityConfig {
 
-    private final JwtAuthFilter jwtAuthFilter;
+    @Autowired
+    private JwtAuthFilter jwtAuthFilter;
 
-    // =============================
-    // SECURITY FILTER CHAIN
-    // =============================
+    @Autowired
+    private AuthenticationProvider authenticationProvider;
+
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        http
+            .csrf(AbstractHttpConfigurer::disable) 
+            .authorizeHttpRequests(req -> req
+                // ==============================
+                // 1. PUBLIC (Bebas Akses)
+                // ==============================
+                .requestMatchers("/api/auth/**").permitAll()  
+                .requestMatchers("/v3/api-docs/**", "/swagger-ui/**").permitAll()
 
-        http.csrf(csrf -> csrf.disable())
-                .sessionManagement(sess -> sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(
-                                "/v3/api-docs/**",
-                                "/swagger-ui/**",
-                                "/swagger-ui.html"
-                        ).permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/books/**").permitAll()
-                        .anyRequest().authenticated()
-                )
-                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+                // ==============================
+                // 2. BOOK & CATEGORY (READ ONLY)
+                // ==============================
+                .requestMatchers(HttpMethod.POST, "/api/books/list", "/api/books/fetch").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/categories/list", "/api/categories/fetch").permitAll()
+
+                // ==============================
+                // 3. ADMIN ONLY (Create/Update/Delete)
+                // ==============================
+                // Buku & Kategori (Edit)
+                .requestMatchers(HttpMethod.POST, "/api/books/**").hasAuthority("ADMIN")
+                .requestMatchers(HttpMethod.POST, "/api/categories/**").hasAuthority("ADMIN")
+                
+                // Manajemen User (Kecuali /me)
+                .requestMatchers(HttpMethod.POST, "/api/users/list", "/api/users/fetch", "/api/users/delete/**", "/api/users/update/**").hasAuthority("ADMIN")
+                
+                // Order Items (Laporan)
+                .requestMatchers(HttpMethod.POST, "/api/order-items/**").hasAuthority("ADMIN")
+
+                // ==============================
+                // 4. USER & ADMIN (Authenticated)
+                // ==============================
+                // User Profil Sendiri
+                .requestMatchers(HttpMethod.POST, "/api/users/me").authenticated() 
+                
+                // Transaksi Order
+                .requestMatchers(HttpMethod.POST, "/api/orders/**").authenticated() 
+
+                // ==============================
+                // 5. SISANYA TOLAK
+                // ==============================
+                .anyRequest().authenticated()
+            )
+            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .authenticationProvider(authenticationProvider)
+            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
-
-    // =============================
-    // PASSWORD ENCODER
-    // =============================
-    @Bean
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
-    }
-
-    // =============================
-    // AUTHENTICATION MANAGER
-    // =============================
-    @Bean
-    public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
-        return config.getAuthenticationManager();
-    }
-
-    @Bean
-    public AuthenticationProvider authenticationProvider(PasswordEncoder encoder, UserDetailsService uds) {
-    DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
-    provider.setUserDetailsService(uds);
-    provider.setPasswordEncoder(encoder);
-    return provider;
-}
-
 }

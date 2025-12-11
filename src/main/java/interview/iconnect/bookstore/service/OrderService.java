@@ -2,8 +2,12 @@ package interview.iconnect.bookstore.service;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,108 +17,182 @@ import interview.iconnect.bookstore.entity.OrderItem;
 import interview.iconnect.bookstore.entity.Users;
 import interview.iconnect.bookstore.model.request.ListItems;
 import interview.iconnect.bookstore.model.request.OrderRequest;
+import interview.iconnect.bookstore.model.response.ResponseMap;
 import interview.iconnect.bookstore.repository.BookRepository;
 import interview.iconnect.bookstore.repository.OrderRepository;
 import interview.iconnect.bookstore.repository.UserRepository;
 
 @Service
 public class OrderService {
+
+    @Autowired
+    private OrderRepository orderRepository;
     
-    private final OrderRepository orderRepository;
-    private final BookRepository bookRepository;
-    private final UserRepository userRepository;
+    @Autowired
+    private BookRepository bookRepository;
+    
+    @Autowired
+    private UserRepository userRepository;
 
-    public OrderService(
-            OrderRepository orderRepository,
-            BookRepository bookRepository,
-            UserRepository userRepository
-    ) {
-        this.orderRepository = orderRepository;
-        this.bookRepository = bookRepository;
-        this.userRepository = userRepository;
-    }
+    // =============================
+    // CREATE ORDER
+    // =============================
+    @Transactional 
+    public ResponseMap createOrder(String userEmail, OrderRequest request) {
+        ResponseMap response = new ResponseMap();
 
-    @Transactional
-    public Orders createOrder(String userEmail, OrderRequest request) {
+        try {
+            Users user = userRepository.findByEmail(userEmail)
+                    .orElseThrow(() -> new RuntimeException("User not found"));
 
-        Users user = userRepository
-                .findByEmail(userEmail)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+            Orders order = new Orders();
+            order.setUser(user);
+            order.setStatus("PENDING");
 
-        Orders order = new Orders();
-        order.setUser(user);
-        order.setStatus("PENDING");
+            List<OrderItem> items = new ArrayList<>();
+            BigDecimal total = BigDecimal.ZERO;
 
-        List<OrderItem> items = new ArrayList<>();
-        BigDecimal total = BigDecimal.ZERO;
+            for (ListItems it : request.getItems()) {
+                Books book = bookRepository.findByIdForUpdate(it.getBookId())
+                        .orElseThrow(() -> new RuntimeException("Book not found ID: " + it.getBookId()));
 
-        for (ListItems it : request.getItems()) {
+                if (book.getStock() < it.getQuantity()) {
+                    throw new RuntimeException("Insufficient stock for book: " + book.getTitle());
+                }
 
-            Books book = bookRepository
-                    .findByIdForUpdate(it.getBookId())
-                    .orElseThrow(() ->
-                            new RuntimeException("Book not found: " + it.getBookId())
-                    );
+                // Kurangi Stok
+                book.setStock(book.getStock() - it.getQuantity());
+                bookRepository.save(book);
 
-            if (book.getStock() < it.getQuantity()) {
-                throw new RuntimeException(
-                        "Insufficient stock for book: " + book.getTitle()
-                );
+                // Buat Order Item
+                OrderItem oi = new OrderItem();
+                oi.setBook(book);
+                oi.setQuantity(it.getQuantity());
+                oi.setPrice(book.getPrice());
+            
+                items.add(oi);
+
+                total = total.add(book.getPrice().multiply(BigDecimal.valueOf(it.getQuantity())));
             }
 
-            // Reduce stock
-            book.setStock(book.getStock() - it.getQuantity());
-            bookRepository.save(book);
+            order.setTotalPrice(total);
+            order.setItems(items);
 
-            // Create order item
-            OrderItem oi = new OrderItem();
-            oi.setBook(book);
-            oi.setQuantity(it.getQuantity());
-            oi.setPrice(book.getPrice());
+            orderRepository.save(order);
 
-            items.add(oi);
+            // Buat Result Map
+            Map<String, Object> resultMap = new HashMap<>();
+            resultMap.put("orderId", order.getId());
+            resultMap.put("totalPrice", order.getTotalPrice());
+            resultMap.put("status", order.getStatus());
 
-            total = total.add(
-                    book.getPrice().multiply(BigDecimal.valueOf(it.getQuantity()))
-            );
+            response.setStatus(true);
+            response.setStatusCode("200");
+            response.setResponseCode("00");
+            response.setResponseMessage("Order created successfully");
+            response.setResult(resultMap);
+
+        } catch (Exception e) {
+            response.setStatus(false);
+            response.setStatusCode("200"); 
+            response.setResponseCode("99");
+            response.setResponseMessage("Failed to create order: " + e.getMessage());
         }
 
-        order.setTotalPrice(total);
-        order.setItems(items);
-
-        return orderRepository.save(order);
+        return response;
     }
 
-    public List<Orders> getOrdersForUser(String userEmail) {
-        Users user = userRepository
-                .findByEmail(userEmail)
-                .orElseThrow(() -> new RuntimeException("User not found"));
-        
-        return orderRepository.findByUserId(user.getId());
+    // =============================
+    // GET MY ORDERS
+    // =============================
+    public ResponseMap getOrdersForUser(String userEmail) {
+        ResponseMap response = new ResponseMap();
+        Optional<Users> userOptional = userRepository.findByEmail(userEmail);
+
+        if (userOptional.isPresent()) {
+            List<Orders> orders = orderRepository.findByUserId(userOptional.get().getId());
+            
+            Map<String, Object> resultMap = new HashMap<>();
+            resultMap.put("orders", orders);
+
+            response.setStatus(true);
+            response.setStatusCode("200");
+            response.setResponseCode("00");
+            response.setResponseMessage("Success get orders");
+            response.setResult(resultMap);
+        } else {
+            response.setStatus(false);
+            response.setStatusCode("200");
+            response.setResponseCode("99");
+            response.setResponseMessage("User not found");
+        }
+        return response;
     }
 
-    public Orders getOrderById(Long orderId) {
-        return orderRepository
-                .findById(orderId)
-                .orElseThrow(() -> new RuntimeException("Order not found"));
+    // =============================
+    // GET ORDER BY ID
+    // =============================
+    public ResponseMap getOrderById(Long orderId) {
+        ResponseMap response = new ResponseMap();
+        Optional<Orders> orderOptional = orderRepository.findById(orderId);
+
+        if (orderOptional.isPresent()) {
+            Map<String, Object> resultMap = new HashMap<>();
+            resultMap.put("order", orderOptional.get());
+
+            response.setStatus(true);
+            response.setStatusCode("200");
+            response.setResponseCode("00");
+            response.setResponseMessage("Success get order detail");
+            response.setResult(resultMap);
+        } else {
+            response.setStatus(false);
+            response.setStatusCode("200");
+            response.setResponseCode("99");
+            response.setResponseMessage("Order ID not found");
+        }
+        return response;
     }
 
+    // =============================
+    // PAY ORDER
+    // =============================
     @Transactional
-    public Orders payOrder(Long orderId, String userEmail) {
+    public ResponseMap payOrder(Long orderId, String userEmail) {
+        ResponseMap response = new ResponseMap();
 
-        Orders order = orderRepository
-                .findById(orderId)
-                .orElseThrow(() -> new RuntimeException("Order not found"));
+        try {
+            Orders order = orderRepository.findById(orderId)
+                    .orElseThrow(() -> new RuntimeException("Order not found"));
 
-        if (!order.getUser().getEmail().equals(userEmail)) {
-            throw new RuntimeException("Not authorized to pay this order");
+            if (!order.getUser().getEmail().equals(userEmail)) {
+                throw new RuntimeException("Not authorized to pay this order");
+            }
+
+            if (!"PENDING".equals(order.getStatus())) {
+                throw new RuntimeException("Order not payable (Status: " + order.getStatus() + ")");
+            }
+
+            order.setStatus("PAID");
+            orderRepository.save(order);
+
+            Map<String, Object> resultMap = new HashMap<>();
+            resultMap.put("orderId", order.getId());
+            resultMap.put("status", order.getStatus());
+
+            response.setStatus(true);
+            response.setStatusCode("200");
+            response.setResponseCode("00");
+            response.setResponseMessage("Payment successful");
+            response.setResult(resultMap);
+
+        } catch (Exception e) {
+            response.setStatus(false);
+            response.setStatusCode("200");
+            response.setResponseCode("99");
+            response.setResponseMessage("Payment failed: " + e.getMessage());
         }
 
-        if (!"PENDING".equals(order.getStatus())) {
-            throw new RuntimeException("Order not payable in status: " + order.getStatus());
-        }
-
-        order.setStatus("PAID");
-        return orderRepository.save(order);
+        return response;
     }
 }
