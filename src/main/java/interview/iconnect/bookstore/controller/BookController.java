@@ -12,11 +12,13 @@ import interview.iconnect.bookstore.model.response.ResponseMap;
 import interview.iconnect.bookstore.service.BookService;
 import interview.iconnect.bookstore.util.forLogging.GetTokenForLogging;
 import interview.iconnect.bookstore.util.forLogging.LogInfoFormat;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/books")
+@Slf4j
 public class BookController {
 
     @Autowired
@@ -37,11 +39,12 @@ public class BookController {
         String token = tokenUtil.getToken();
 
         if (response.getResponseCode().equals("00")) {
-            String log = logInfoFormat.setLogInfo("Access create book",
+            String logmessageString = logInfoFormat.setLogInfo("Access create book",
                     objectMapper.writeValueAsString(request), 
                     objectMapper.writeValueAsString(response),
                     "/api/books/create", token, "");
-            System.out.println(log);
+            System.out.println(logmessageString);
+            log.info(logmessageString);
 
             return new ResponseEntity<>(response, HttpStatus.OK);
         } else {
@@ -58,11 +61,12 @@ public class BookController {
         String token = tokenUtil.getToken();
 
         if (response.getResponseCode().equals("00")) {
-            String log = logInfoFormat.setLogInfo("Access list books",
+            String logmessageString = logInfoFormat.setLogInfo("Access list books",
                     "", 
                     objectMapper.writeValueAsString(response),
                     "/api/books/list", token, "");
-            System.out.println(log);
+            System.out.println(logmessageString);
+            log.info(logmessageString);
 
             return new ResponseEntity<>(response, HttpStatus.OK);
         } else {
@@ -80,11 +84,12 @@ public class BookController {
         String token = tokenUtil.getToken();
 
         if (response.getResponseCode().equals("00")) {
-            String log = logInfoFormat.setLogInfo("Access fetch book",
+            String logmessageString = logInfoFormat.setLogInfo("Access fetch book",
                     objectMapper.writeValueAsString(request),
                     objectMapper.writeValueAsString(response),
                     "/api/books/fetch", token, "");
-            System.out.println(log);
+            System.out.println(logmessageString);
+            log.info(logmessageString);
 
             return new ResponseEntity<>(response, HttpStatus.OK);
         } else {
@@ -104,11 +109,12 @@ public class BookController {
         String token = tokenUtil.getToken();
 
         if (response.getResponseCode().equals("00")) {
-            String log = logInfoFormat.setLogInfo("Access update book",
+            String logmessageString = logInfoFormat.setLogInfo("Access update book",
                     objectMapper.writeValueAsString(request),
                     objectMapper.writeValueAsString(response),
                     "/api/books/update/" + id, token, "");
-            System.out.println(log);
+            System.out.println(logmessageString);
+            log.info(logmessageString);
 
             return new ResponseEntity<>(response, HttpStatus.OK);
         } else {
@@ -125,11 +131,12 @@ public class BookController {
         String token = tokenUtil.getToken();
 
         if (response.getResponseCode().equals("00")) {
-            String log = logInfoFormat.setLogInfo("Access delete book",
+            String logmessageString = logInfoFormat.setLogInfo("Access delete book",
                     "ID to delete: " + id,
                     objectMapper.writeValueAsString(response),
                     "/api/books/delete/" + id, token, "");
-            System.out.println(log);
+            System.out.println(logmessageString);
+            log.info(logmessageString);
 
             return new ResponseEntity<>(response, HttpStatus.OK);
         } else {
